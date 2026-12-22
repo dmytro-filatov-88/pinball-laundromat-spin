@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pinball Laundromat Spin Cycle</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='4' width='52' height='56' rx='8' fill='%23dfe6ee' stroke='%234b5563' stroke-width='4'/%3E%3Crect x='12' y='10' width='40' height='8' rx='2' fill='%231e293b'/%3E%3Ccircle cx='32' cy='38' r='17' fill='%230ea5e9' stroke='%2364748b' stroke-width='5'/%3E%3Cpath d='M18 39 Q25 33 32 39 T46 39 A14 14 0 0 1 18 39 Z' fill='%2338bdf8' opacity='0.85'/%3E%3Ccircle cx='26' cy='33' r='3' fill='%23ffffff' opacity='0.8'/%3E%3Ccircle cx='38' cy='43' r='2.5' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-room: #11151d;
+      --metal-light: #dce3ec;
+      --metal-mid: #b8c4d4;
+      --metal-dark: #7d8b9e;
+      --metal-border: #495466;
+      --panel-bg: #171d27;
+      --vfd-cyan: #4ef2d2;
+      --vfd-amber: #ffbe3b;
+      --vfd-pink: #ff5d9e;
+      --accent-blue: #22a8ff;
+      --accent-orange: #ff6b2b;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 25%, #232b3a 0%, #10141c 70%, #090b10 100%);
+      font-family: var(--font-sans);
+      color: #f1f5f9;
+      touch-action: none;
+    }
+
+    /* Subtle laundromat tile backdrop */
+    .room-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.14;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    /* Main Washing Machine Cabinet */
+    .washer-cabinet {
+      position: relative;
+      width: min(980px, 100%);
+      height: min(860px, 100%);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      background: linear-gradient(155deg, #e7edf4 0%, #cad5e2 45%, #aab7c8 100%);
+      border-radius: 22px;
+      border: 3px solid #596578;
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.72),
+        inset 0 2px 0 rgba(255, 255, 255, 0.85),
+        inset 0 -6px 14px rgba(45, 55, 72, 0.35);
+      overflow: hidden;
+      transition: transform 0.05s linear;
+    }
+
+    /* Top Control Console Fascia */
+    .control-console {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #27303f 0%, #1a212d 100%);
+      border-bottom: 4px solid #4d596b;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+      z-index: 4;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* Clickable Easter Egg Detergent Drawer */
+    .detergent-drawer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 9px;
+      background: linear-gradient(180deg, #dbe3ed, #b2bfcf);
+      color: #1e293b;
+      border: 2px solid #5d6a7d;
+      border-radius: 7px;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(0,0,0,0.4);
+      transition: transform 0.12s ease;
+    }
+    .detergent-drawer:hover { filter: brightness(1.06); }
+    .detergent-drawer:active { transform: translateY(2px); }
+    .detergent-drawer .drawer-slot {
+      width: 28px;
+      height: 4px;
+      background: #334155;
+      border-radius: 2px;
+      margin-bottom: 3px;
+    }
+    .detergent-drawer span {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .machine-title {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .machine-title .badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--vfd-amber);
+      text-transform: uppercase;
+    }
+    .machine-title h1 {
+      margin: 0;
+      font-size: clamp(13px, 2vw, 17px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* VFD Digital Readout */
+    .vfd-display {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+      background: #080d12;
+      border: 2px solid #3c485a;
+      border-radius: 8px;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.1);
+      font-family: var(--font-mono);
+    }
+
+    .vfd-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.05;
+    }
+    .vfd-label {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+    .vfd-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--vfd-cyan);
+      text-shadow: 0 0 8px rgba(78, 242, 210, 0.55);
+      font-variant-numeric: tabular-nums;
+    }
+    .vfd-val.amber {
+      color: var(--vfd-amber);
+      text-shadow: 0 0 8px rgba(255, 190, 59, 0.55);
+    }
+    .vfd-val.pink {
+      color: var(--vfd-pink);
+      text-shadow: 0 0 8px rgba(255, 93, 158, 0.55);
+    }
+
+    /* Cycle Mode Buttons */
+    .cycle-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1.5px solid #48566b;
+      background: linear-gradient(180deg, #323e50 0%, #202836 100%);
+      color: #dce6f2;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 6px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 2px 0 #10151e, inset 0 1px 0 rgba(255,255,255,0.14);
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .ctrl-btn:hover { filter: brightness(1.12); }
+    .ctrl-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #10151e;
+    }
+    .ctrl-btn.active {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(14, 165, 233, 0.5), 0 2px 0 #0c4a6e;
+    }
+    .ctrl-btn.turbo.active {
+      background: linear-gradient(180deg, #ff6b2b 0%, #c2410c 100%);
+      border-color: #fdba74;
+      box-shadow: 0 0 14px rgba(255, 107, 43, 0.55), 0 2px 0 #7c2d12;
+    }
+    .ctrl-btn.hot.active {
+      background: linear-gradient(180deg, #ec4899 0%, #be185d 100%);
+      border-color: #f9a8d4;
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.5), 0 2px 0 #831843;
+    }
+    .ctrl-btn.bump-btn {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fde68a;
+      color: #111827;
+    }
+    .ctrl-btn.muted {
+      background: linear-gradient(180deg, #475569 0%, #334155 100%);
+      color: #cbd5e1;
+    }
+
+    /* Clickable Coin Slot Easter Egg */
+    .coin-slot-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      background: linear-gradient(180deg, #3b4454, #1e242f);
+      border: 2px solid #758399;
+      border-radius: 7px;
+      color: #fbbf24;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .coin-slot-btn:active { transform: scale(0.96); }
+    .coin-slit {
+      width: 4px;
+      height: 16px;
+      background: #07090d;
+      border-radius: 2px;
+      border: 1px solid #94a3b8;
+    }
+
+    /* Center Porthole Playfield */
+    .drum-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(255,255,255,0.45) 0%, rgba(190,203,218,0.18) 55%, rgba(120,136,158,0.28) 100%);
+    }
+
+    /* Corner rivets on machine front */
+    .rivet {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f8fafc, #64748b);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.45);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .rivet.tl { top: 10px; left: 12px; }
+    .rivet.tr { top: 10px; right: 12px; }
+    .rivet.bl { bottom: 10px; left: 12px; }
+    .rivet.br { bottom: 10px; right: 12px; }
+
+    canvas#drumCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas#drumCanvas.grabbing {
+      cursor: grabbing;
+    }
+
+    /* Toast / Easter Egg Banner */
+    .status-toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      background: rgba(11, 16, 24, 0.9);
+      border: 1.5px solid var(--vfd-cyan);
+      color: #f8fafc;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      opacity: 0;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.2s ease, transform 0.22s ease;
+      z-index: 6;
+    }
+    .status-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .status-toast.warn {
+      border-color: #fb7185;
+      color: #ffe4e6;
+    }
+    .status-toast.gold {
+      border-color: #fbbf24;
+      color: #fef08a;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.45);
+    }
+
+    /* Bottom Toss Tray */
+    .toss-tray {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, #252e3c 0%, #171d27 100%);
+      border-top: 4px solid #596578;
+      z-index: 4;
+      flex-wrap: wrap;
+    }
+
+    .tray-items {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .toss-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1.5px solid #4d5c73;
+      background: linear-gradient(180deg, #344155 0%, #232c3b 100%);
+      color: #f1f5f9;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #0f141c;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    .toss-btn:hover { border-color: #7dd3fc; }
+    .toss-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .toss-btn.selected {
+      border-color: var(--vfd-cyan);
+      background: linear-gradient(180deg, #164e63 0%, #0e3444 100%);
+      box-shadow: 0 0 10px rgba(78, 242, 210, 0.3), 0 2px 0 #082f49;
+    }
+
+    .tray-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .hint-pill {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+      padding-right: 4px;
+    }
+
+    @media (max-width: 780px) {
+      .app-shell { padding: 4px; }
+      .washer-cabinet { border-radius: 14px; }
+      .control-console { padding: 7px 9px; gap: 6px; }
+      .vfd-display { gap: 8px; padding: 4px 8px; }
+      .vfd-val { font-size: 13px; }
+      .ctrl-btn { padding: 5px 7px; font-size: 10px; }
+      .toss-tray { padding: 6px 8px; gap: 6px; }
+      .toss-btn { padding: 5px 8px; font-size: 11px; }
+      .hint-pill { display: none; }
+      .detergent-drawer span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="room-backdrop"></div>
+  <div class="app-shell">
+    <main class="washer-cabinet" id="cabinet">
+      <!-- Top Control Console -->
+      <header class="control-console">
+        <div class="brand-cluster">
+          <button class="detergent-drawer" id="drawerBtn" title="Pull Detergent Drawer">
+            <div class="drawer-slot"></div>
+            <span>Suds</span>
+          </button>
+          <div class="machine-title">
+            <span class="badge">Maytag-9000 Pinball</span>
+            <h1>Spin Cycle Arcade</h1>
+          </div>
+        </div>
+
+        <div class="vfd-display" aria-live="polite">
+          <div class="vfd-cell">
+            <span class="vfd-label">Spin</span>
+            <span class="vfd-val" id="rpmReadout">480 RPM</span>
+          </div>
+          <div class="vfd-cell">
+            <span class="vfd-label">Clunks</span>
+            <span class="vfd-val amber" id="scoreReadout">00000</span>
+          </div>
+          <div class="vfd-cell">
+            <span class="vfd-label">Socks</span>
+            <span class="vfd-val pink" id="sockReadout">04</span>
+          </div>
+        </div>
+
+        <div class="cycle-controls">
+          <button class="ctrl-btn" data-cycle="delicate">Delicate</button>
+          <button class="ctrl-btn active" data-cycle="normal">Normal</button>
+          <button class="ctrl-btn turbo" data-cycle="turbo">Turbo 1200</button>
+          <button class="ctrl-btn" data-cycle="agitate">Agitate</button>
+          <button class="ctrl-btn" id="revBtn" title="Reverse Drum Spin">Rev</button>
+          <button class="ctrl-btn hot" id="hotBtn" title="Hot Water Mode (Watch out for Red Socks!)">Hot</button>
+          <button class="ctrl-btn bump-btn" id="bumpBtn" title="Bump Machine (Spacebar)">Bump!</button>
+          <button class="coin-slot-btn" id="coinSlotBtn" title="Insert 25¢ Quarter">
+            <span class="coin-slit"></span>
+            <span>25¢</span>
+          </button>
+          <button class="ctrl-btn" id="muteBtn" title="Toggle Sound Effects">SFX: ON</button>
+        </div>
+      </header>
+
+      <!-- Circular Porthole Playfield -->
+      <section class="drum-stage">
+        <span class="rivet tl"></span>
+        <span class="rivet tr"></span>
+        <span class="rivet bl"></span>
+        <span class="rivet br"></span>
+        <div class="status-toast" id="statusToast">Toss items or flick anything inside!</div>
+        <canvas id="drumCanvas"></canvas>
+      </section>
+
+      <!-- Bottom Item Toss Tray -->
+      <footer class="toss-tray">
+        <div class="tray-items" id="trayItems">
+          <button class="toss-btn selected" data-spawn="sock" title="Tap drum or button to toss a mismatched sock">🧦 Sock</button>
+          <button class="toss-btn" data-spawn="quarter" title="Heavy metallic quarter — crisp clinks!">🪙 Quarter</button>
+          <button class="toss-btn" data-spawn="dryerball" title="Pinball bumper dryer ball!">🦔 Dryer Ball</button>
+          <button class="toss-btn" data-spawn="airpod" title="Forgotten pocket AirPod case">🎧 Pod Case</button>
+          <button class="toss-btn" data-spawn="pod" title="Dissolves into mega soap bubbles!">🧼 Soap Pod</button>
+          <button class="toss-btn" data-spawn="redsock" title="Rogue Red Sock — stains hot water pink!">🔴 Red Sock</button>
+        </div>
+        <div class="tray-actions">
+          <span class="hint-pill">Drag/flick items • Space = Bump • 13 Socks = ?</span>
+          <button class="ctrl-btn" id="drainBtn" title="Empty & reset drum">Drain</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // 1. PROCEDURAL WEB AUDIO SYNTHESIZER (Zero external audio dependencies)
+    // =========================================================================
+    class LaundromatAudio {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.muted = false;
+        this.unlocked = false;
+        this.motorGain = null;
+        this.motorOsc = null;
+        this.sloshFilter = null;
+        this.sloshGain = null;
+        this.cooldowns = {
+          quarter: 0,
+          dryerball: 0,
+          sock: 0,
+          airpod: 0,
+          splash: 0,
+          baffle: 0,
+          bubble: 0
+        };
+        this.pentatonic = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+        this.noteIdx = 0;
+      }
+
+      unlock() {
+        if (this.unlocked) {
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        this.ctx = new AudioCtx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.65;
+        this.master.connect(this.ctx.destination);
+
+        // Build subtle continuous motor hum + filtered water slosh noise
+        this._initAmbientWash();
+        this.unlocked = true;
+      }
+
+      _initAmbientWash() {
+        const ctx = this.ctx;
+        // Soft low motor hum
+        this.motorOsc = ctx.createOscillator();
+        this.motorOsc.type = "triangle";
+        this.motorOsc.frequency.value = 58;
+
+        const motorFilter = ctx.createBiquadFilter();
+        motorFilter.type = "lowpass";
+        motorFilter.frequency.value = 140;
+
+        this.motorGain = ctx.createGain();
+        this.motorGain.gain.value = 0.0;
+
+        this.motorOsc.connect(motorFilter);
+        motorFilter.connect(this.motorGain);
+        this.motorGain.connect(this.master);
+        this.motorOsc.start();
+
+        // Pink-ish noise buffer for gentle water slosh
+        const bufferSize = ctx.sampleRate * 2;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.04 * white) / 1.04;
+          lastOut = data[i];
+          data[i] *= 2.5;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        this.sloshFilter = ctx.createBiquadFilter();
+        this.sloshFilter.type = "bandpass";
+        this.sloshFilter.frequency.value = 380;
+        this.sloshFilter.Q.value = 1.6;
+
+        this.sloshGain = ctx.createGain();
+        this.sloshGain.gain.value = 0.0;
+
+        noise.connect(this.sloshFilter);
+        this.sloshFilter.connect(this.sloshGain);
+        this.sloshGain.connect(this.master);
+        noise.start();
+      }
+
+      setMuted(muted) {
+        this.muted = muted;
+        if (this.master && this.ctx) {
+          this.master.gain.setTargetAtTime(muted ? 0 : 0.65, this.ctx.currentTime, 0.03);
+        }
+      }
+
+      updateAmbient(absOmega, sloshEnergy, time) {
+        if (!this.unlocked || !this.ctx || this.ctx.state !== "running") return;
+        const t = this.ctx.currentTime;
+        const normSpeed = Math.min(1, absOmega / 8.5);
+        this.motorOsc.frequency.setTargetAtTime(48 + normSpeed * 82, t, 0.08);
+        this.motorGain.gain.setTargetAtTime(0.015 + normSpeed * 0.045, t, 0.1);
+
+        const swish = 0.5 + 0.5 * Math.sin(time * (2.5 + normSpeed * 6));
+        this.sloshFilter.frequency.setTargetAtTime(240 + swish * 340 + sloshEnergy * 260, t, 0.06);
+        this.sloshGain.gain.setTargetAtTime(0.01 + normSpeed * 0.055 * (0.4 + 0.6 * swish), t, 0.08);
+      }
+
+      _canPlay(key, minGapMs) {
+        if (this.muted || !this.unlocked || !this.ctx || this.ctx.state !== "running") return false;
+        const now = performance.now();
+        if (now - (this.cooldowns[key] || 0) < minGapMs) return false;
+        this.cooldowns[key] = now;
+        return true;
+      }
+
+      playQuarterClink(intensity = 0.7) {
+        if (!this._canPlay("quarter", 42)) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const gainVal = Math.min(0.28, 0.06 + intensity * 0.2);
+
+        const freqs = [2350 + Math.random() * 240, 3890 + Math.random() * 320, 5420];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = idx === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(gainVal / (idx + 1), t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + (idx === 0 ? 0.14 : 0.08));
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 0.16);
+        });
+      }
+
+      playDryerBallBoing(intensity = 0.8) {
+        if (!this._canPlay("dryerball", 55)) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const baseFreq = this.pentatonic[this.noteIdx % this.pentatonic.length];
+        this.noteIdx++;
+
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(baseFreq * 0.75, t);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, t + 0.035);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, t + 0.16);
+
+        const vol = Math.min(0.32, 0.09 + intensity * 0.2);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.19);
+      }
+
+      playSockThud(intensity = 0.5) {
+        if (!this._canPlay("sock", 65)) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(115 + Math.random() * 35, t);
+        osc.frequency.exponentialRampToValueAtTime(48, t + 0.07);
+
+        g.gain.setValueAtTime(Math.min(0.18, 0.04 + intensity * 0.12), t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.09);
+      }
+
+      playAirpodClack(intensity = 0.7) {
+        if (!this._canPlay("airpod", 60)) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        [720, 1480].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(freq + Math.random() * 80, t);
+          g.gain.setValueAtTime(0.06 * intensity, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + (i === 0 ? 0.05 : 0.03));
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 0.06);
+        });
+      }
+
+      playBaffleClunk(intensity = 0.8) {
+        if (!this._canPlay("baffle", 50)) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(220, t);
+        osc.frequency.exponentialRampToValueAtTime(85, t + 0.08);
+        g.gain.setValueAtTime(Math.min(0.22, 0.06 + intensity * 0.14), t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.1);
+      }
+
+      playBubblePop() {
+        if (!this._canPlay("bubble", 45)) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        const startF = 420 + Math.random() * 480;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(startF, t);
+        osc.frequency.exponentialRampToValueAtTime(startF * 2.1, t + 0.045);
+        g.gain.setValueAtTime(0.075, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.055);
+      }
+
+      playSplash(intensity = 0.6) {
+        if (!this._canPlay("splash", 85)) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const len = Math.floor(ctx.sampleRate * 0.14);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(600, t);
+        filter.frequency.exponentialRampToValueAtTime(1400, t + 0.12);
+        filter.Q.value = 1.4;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(Math.min(0.22, 0.08 + intensity * 0.14), t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(this.master);
+        src.start(t);
+      }
+
+      playBump() {
+        if (this.muted || !this.unlocked || !this.ctx) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(110, t);
+        osc.frequency.exponentialRampToValueAtTime(32, t + 0.22);
+
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 260;
+
+        g.gain.setValueAtTime(0.35, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        osc.connect(lp);
+        lp.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      }
+
+      playSwitchClick() {
+        if (this.muted || !this.unlocked || !this.ctx) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(980, t);
+        osc.frequency.exponentialRampToValueAtTime(240, t + 0.025);
+        g.gain.setValueAtTime(0.14, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(t);
+        osc.stop(t + 0.035);
+      }
+
+      playPortalFanfare() {
+        if (this.muted || !this.unlocked || !this.ctx) return;
+        const ctx = this.ctx;
+        const t = ctx.currentTime;
+        const chord = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99];
+        chord.forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "sawtooth";
+          const start = t + i * 0.055;
+          osc.frequency.setValueAtTime(f, start);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.03, start + 0.45);
+          const lp = ctx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = 1800;
+          g.gain.setValueAtTime(0.001, start);
+          g.gain.linearRampToValueAtTime(0.12, start + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+          osc.connect(lp);
+          lp.connect(g);
+          g.connect(this.master);
+          osc.start(start);
+          osc.stop(start + 0.58);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 2. LAUNDROMAT PHYSICS & VISUAL ENGINE
+    // =========================================================================
+    const canvas = document.getElementById("drumCanvas");
+    const ctx = canvas.getContext("2d");
+    const cabinetEl = document.getElementById("cabinet");
+    const toastEl = document.getElementById("statusToast");
+    const rpmReadout = document.getElementById("rpmReadout");
+    const scoreReadout = document.getElementById("scoreReadout");
+    const sockReadout = document.getElementById("sockReadout");
+
+    const audio = new LaundromatAudio();
+
+    const CYCLES = {
+      delicate: { targetOmega: 1.45, rpm: 180, label: "Gentle Delicates" },
+      normal:   { targetOmega: 3.1,  rpm: 480, label: "Normal Wash" },
+      turbo:    { targetOmega: 7.4,  rpm: 1200, label: "TURBO SPIN 1200 RPM!" },
+      agitate:  { targetOmega: 4.8,  rpm: 760, label: "Chaotic Agitate Cycle" }
+    };
+
+    const SOCK_STYLES = [
+      { base: "#38bdf8", stripe: "#fde047", pattern: "stripe" },
+      { base: "#a855f7", stripe: "#f472b6", pattern: "argyle" },
+      { base: "#34d399", stripe: "#ffffff", pattern: "dots" },
+      { base: "#fb923c", stripe: "#1e293b", pattern: "stripe" },
+      { base: "#60a5fa", stripe: "#fef08a", pattern: "toe" },
+      { base: "#e2e8f0", stripe: "#ef4444", pattern: "stripe" }
+    ];
+
+    const state = {
+      width: 600,
+      height: 500,
+      dpr: 1,
+      cx: 300,
+      cy: 250,
+      drumR: 200,
+
+      cycle: "normal",
+      reverse: false,
+      hotMode: false,
+      pinkDye: 0, // 0 = clean blue water, 1 = ruined pink wash!
+      sudsLevel: 0.55,
+
+      drumAngle: 0,
+      drumOmega: 3.1,
+      agitateTimer: 0,
+      agitateDir: 1,
+
+      score: 0,
+      selectedSpawn: "sock",
+
+      // Water wave simulation
+      waterTilt: 0,
+      waterTiltVel: 0,
+      waveNodes: new Float32Array(28),
+      waveVels: new Float32Array(28),
+
+      // Cabinet shake & pinball tilt
+      shakeX: 0,
+      shakeY: 0,
+      bumpHeat: 0,
+      tiltedUntil: 0,
+
+      // Easter egg: Lost Sock Portal
+      portalTimer: 0,
+      portalCooldown: 0,
+      goldenSocks: 0,
+
+      // Entities
+      items: [],
+      bubbles: [],
+      sparks: [],
+      rings: [],
+
+      // Pointer drag/flick
+      dragItem: null,
+      pointerDown: false,
+      pointerX: 0,
+      pointerY: 0,
+      pointerDownX: 0,
+      pointerDownY: 0,
+      pointerVX: 0,
+      pointerVY: 0,
+      lastPointerTime: 0
+    };
+
+    let toastTimer = null;
+    function showToast(msg, variant = "") {
+      toastEl.textContent = msg;
+      toastEl.className = "status-toast show" + (variant ? " " + variant : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 2600);
+    }
+
+    function addScore(pts) {
+      state.score += pts;
+      scoreReadout.textContent = String(state.score).padStart(5, "0");
+    }
+
+    function updateSockCounter() {
+      const socks = state.items.filter(
+        it => it.type === "sock" || it.type === "redsock" || it.type === "goldensock"
+      ).length;
+      sockReadout.textContent = String(socks).padStart(2, "0");
+
+      // Easter Egg Trigger: 13+ mismatched socks opens the Lost Sock Portal!
+      if (socks >= 13 && state.portalTimer <= 0 && state.portalCooldown <= 0) {
+        triggerLostSockPortal();
+      }
+    }
+
+    function triggerLostSockPortal() {
+      state.portalTimer = 4.6;
+      state.portalCooldown = 8.0;
+      audio.playPortalFanfare();
+      showToast("🌀 13 SOCKS COLLIDED! LOST SOCK PORTAL OPENED!", "gold");
+      addScore(500);
+      spawnRings(state.cx, state.cy, "#c084fc", 24, 155);
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.width = Math.max(260, rect.width);
+      state.height = Math.max(240, rect.height);
+      canvas.width = Math.floor(state.width * state.dpr);
+      canvas.height = Math.floor(state.height * state.dpr);
+
+      state.cx = state.width * 0.5;
+      state.cy = state.height * 0.5;
+      state.drumR = Math.max(95, Math.min(state.width, state.height) * 0.435);
+    }
+
+    // Spawn physics item inside drum
+    function spawnItem(type, x, y, vx = 0, vy = 0) {
+      // Cap items so performance stays buttery at 60fps
+      if (state.items.length >= 42 && type !== "pod") {
+        const oldestIdx = state.items.findIndex(it => it.type !== "goldensock");
+        if (oldestIdx !== -1) state.items.splice(oldestIdx, 1);
+      }
+
+      const r = state.drumR;
+      const sx = x !== undefined ? x : state.cx + (Math.random() - 0.5) * r * 0.7;
+      const sy = y !== undefined ? y : state.cy - r * 0.35 + (Math.random() - 0.5) * r * 0.25;
+
+      // Clamp strictly inside drum
+      const dx = sx - state.cx;
+      const dy = sy - state.cy;
+      const dist = Math.hypot(dx, dy);
+      const maxD = r * 0.75;
+      const fx = dist > maxD ? state.cx + (dx / dist) * maxD : sx;
+      const fy = dist > maxD ? state.cy + (dy / dist) * maxD : sy;
+
+      if (type === "pod") {
+        // Soap pod bursts into lots of bubbles & boosts suds
+        state.sudsLevel = Math.min(1, state.sudsLevel + 0.28);
+        spawnBubbleBurst(fx, fy, 30, true);
+        spawnRings(fx, fy, "#5eead4", 12, 46);
+        audio.playSplash(0.9);
+        audio.playBubblePop();
+        addScore(35);
+        showToast("🫧 Extra Suds Pod Dissolved!");
+        return;
+      }
+
+      const baseScale = Math.max(0.75, Math.min(1.18, state.drumR / 210));
+      let item = {
+        id: Math.random().toString(36).slice(2),
+        type,
+        x: fx,
+        y: fy,
+        vx: vx || (Math.random() - 0.5) * 140,
+        vy: vy || (Math.random() - 0.5) * 80,
+        angle: Math.random() * Math.PI * 2,
+        vAngle: (Math.random() - 0.5) * 6,
+        radius: 20 * baseScale,
+        mass: 1,
+        restitution: 0.6,
+        buoyancy: 0.9,
+        flex: 0,
+        inWater: false,
+        openAmt: 0
+      };
+
+      if (type === "sock" || type === "redsock" || type === "goldensock") {
+        item.radius = 22 * baseScale;
+        item.mass = 0.85;
+        item.restitution = 0.42;
+        item.buoyancy = 1.15;
+        item.style = type === "redsock"
+          ? { base: "#ef4444", stripe: "#fca5a5", pattern: "stripe" }
+          : type === "goldensock"
+            ? { base: "#fbbf24", stripe: "#fef08a", pattern: "argyle" }
+            : SOCK_STYLES[Math.floor(Math.random() * SOCK_STYLES.length)];
+      } else if (type === "quarter") {
+        item.radius = 12.5 * baseScale;
+        item.mass = 2.1;
+        item.restitution = 0.78;
+        item.buoyancy = 0.25;
+      } else if (type === "dryerball") {
+        item.radius = 20 * baseScale;
+        item.mass = 1.4;
+        item.restitution = 1.08; // Pinball bumper bounce!
+        item.buoyancy = 1.35;
+        item.color = Math.random() > 0.5 ? "#f8fafc" : "#fb923c";
+      } else if (type === "airpod") {
+        item.radius = 17 * baseScale;
+        item.mass = 1.3;
+        item.restitution = 0.72;
+        item.buoyancy = 0.75;
+      }
+
+      state.items.push(item);
+      spawnBubbleBurst(fx, fy, 6, false);
+      updateSockCounter();
+    }
+
+    function spawnBubbleBurst(x, y, count, large = false) {
+      for (let i = 0; i < count; i++) {
+        if (state.bubbles.length > 260) state.bubbles.shift();
+        const a = Math.random() * Math.PI * 2;
+        const spd = 25 + Math.random() * 140;
+        state.bubbles.push({
+          x: x + (Math.random() - 0.5) * 14,
+          y: y + (Math.random() - 0.5) * 14,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 35,
+          r: (large ? 4 : 2.2) + Math.random() * (large ? 8 : 4.5),
+          life: 1.0,
+          decay: 0.22 + Math.random() * 0.45,
+          hueShift: Math.random() * 60
+        });
+      }
+    }
+
+    function spawnSparks(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        if (state.sparks.length > 120) state.sparks.shift();
+        const a = Math.random() * Math.PI * 2;
+        const spd = 70 + Math.random() * 180;
+        state.sparks.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life: 1,
+          color
+        });
+      }
+    }
+
+    function spawnRings(x, y, color, startR = 10, maxR = 45) {
+      state.rings.push({ x, y, r: startR, maxR, color, life: 1 });
+    }
+
+    // Populate initial laundry load for instant gratification
+    function seedInitialLaundry() {
+      state.items = [];
+      state.bubbles = [];
+      state.pinkDye = 0;
+      state.sudsLevel = 0.55;
+      spawnItem("sock");
+      spawnItem("sock");
+      spawnItem("sock");
+      spawnItem("sock");
+      spawnItem("quarter");
+      spawnItem("quarter");
+      spawnItem("dryerball");
+      spawnItem("dryerball");
+      spawnItem("airpod");
+      updateSockCounter();
+    }
+
+    // Bump / Nudge machine like a pinball cabinet
+    function bumpMachine(dirX = 0) {
+      audio.unlock();
+      const now = performance.now();
+      if (now < state.tiltedUntil) return;
+
+      state.bumpHeat += 1;
+      if (state.bumpHeat > 5.5) {
+        state.tiltedUntil = now + 2200;
+        state.bumpHeat = 0;
+        showToast("🚨 TILT! STOP SHAKING THE MAYTAG!", "warn");
+        audio.playBump();
+        return;
+      }
+
+      audio.playBump();
+      const kickX = (dirX || (Math.random() - 0.5) * 2) * 240;
+      state.shakeX = (Math.random() - 0.5) * 18;
+      state.shakeY = -14;
+      state.waterTiltVel += (Math.random() > 0.5 ? 1 : -1) * 4.5;
+
+      // Splash the wave nodes
+      for (let i = 0; i < state.waveVels.length; i++) {
+        state.waveVels[i] += (Math.random() - 0.5) * 190;
+      }
+
+      for (const it of state.items) {
+        it.vx += kickX + (Math.random() - 0.5) * 160;
+        it.vy -= 260 + Math.random() * 180;
+        it.vAngle += (Math.random() - 0.5) * 12;
+      }
+      spawnBubbleBurst(state.cx, state.cy + state.drumR * 0.25, 16, true);
+      addScore(15);
+    }
+
+    // Compute rotating baffle capsule endpoints
+    function getBaffles() {
+      const list = [];
+      const r = state.drumR;
+      for (let i = 0; i < 3; i++) {
+        const a = state.drumAngle + (i * Math.PI * 2) / 3;
+        const x1 = state.cx + Math.cos(a) * (r * 0.96);
+        const y1 = state.cy + Math.sin(a) * (r * 0.96);
+        const x2 = state.cx + Math.cos(a + 0.12) * (r * 0.67);
+        const y2 = state.cy + Math.sin(a + 0.12) * (r * 0.67);
+        list.push({ x1, y1, x2, y2, radius: Math.max(8, r * 0.055), angle: a });
+      }
+      return list;
+    }
+
+    function waterSurfaceYAt(x) {
+      const baseLevel = state.cy + state.drumR * 0.18;
+      const relX = (x - state.cx) / state.drumR;
+      const tiltOffset = relX * state.waterTilt * state.drumR * 0.38;
+
+      const t = (relX + 1) * 0.5 * (state.waveNodes.length - 1);
+      const idx = Math.max(0, Math.min(state.waveNodes.length - 2, Math.floor(t)));
+      const frac = t - idx;
+      const waveOffset = state.waveNodes[idx] * (1 - frac) + state.waveNodes[idx + 1] * frac;
+      return baseLevel + tiltOffset + waveOffset;
+    }
+
+    // =========================================================================
+    // 3. PHYSICS STEP
+    // =========================================================================
+    function stepPhysics(dt) {
+      state.bumpHeat = Math.max(0, state.bumpHeat - dt * 1.15);
+      if (state.portalCooldown > 0) state.portalCooldown = Math.max(0, state.portalCooldown - dt);
+
+      // Update drum angular velocity based on selected cycle
+      const cfg = CYCLES[state.cycle];
+      let targetOmega = cfg.targetOmega * (state.reverse ? -1 : 1);
+      if (state.cycle === "agitate") {
+        state.agitateTimer += dt;
+        if (state.agitateTimer > 0.72) {
+          state.agitateTimer = 0;
+          state.agitateDir *= -1;
+        }
+        targetOmega = cfg.targetOmega * state.agitateDir;
+      }
+
+      state.drumOmega += (targetOmega - state.drumOmega) * Math.min(1, dt * 3.4);
+      state.drumAngle += state.drumOmega * dt;
+
+      // Update digital RPM readout smoothly
+      const displayRpm = Math.round((Math.abs(state.drumOmega) / 7.4) * 1200);
+      rpmReadout.textContent = `${String(displayRpm).padStart(4, "0")} RPM`;
+
+      // Cabinet shake decay
+      state.shakeX *= Math.pow(0.001, dt);
+      state.shakeY *= Math.pow(0.001, dt);
+      cabinetEl.style.transform =
+        Math.abs(state.shakeX) > 0.2 || Math.abs(state.shakeY) > 0.2
+          ? `translate(${state.shakeX.toFixed(1)}px, ${state.shakeY.toFixed(1)}px)`
+          : "";
+
+      // Sloshing water tilt & 1D spring wave heightfield
+      const targetTilt = Math.max(-0.85, Math.min(0.85, state.drumOmega * 0.085));
+      state.waterTiltVel += ((targetTilt - state.waterTilt) * 16 - state.waterTiltVel * 2.3) * dt;
+      state.waterTilt += state.waterTiltVel * dt;
+
+      const nodes = state.waveNodes;
+      const vels = state.waveVels;
+      const n = nodes.length;
+      for (let i = 0; i < n; i++) {
+        const left = i > 0 ? nodes[i - 1] : 0;
+        const right = i < n - 1 ? nodes[i + 1] : 0;
+        const force = (left + right - 2 * nodes[i]) * 180 - nodes[i] * 38;
+        vels[i] = (vels[i] + force * dt) * Math.pow(0.18, dt);
+      }
+      for (let i = 0; i < n; i++) {
+        nodes[i] += vels[i] * dt;
+        // Inject micro-turbulence proportional to spin speed
+        if (Math.abs(state.drumOmega) > 1.5 && Math.random() < 0.14) {
+          vels[i] += (Math.random() - 0.5) * Math.abs(state.drumOmega) * 16;
+        }
+      }
+
+      // Update ambient audio hum & swish
+      audio.updateAmbient(Math.abs(state.drumOmega), Math.abs(state.waterTiltVel), performance.now() * 0.001);
+
+      // Rogue Red Sock color bleed check
+      const hasRedSock = state.items.some(it => it.type === "redsock");
+      if (hasRedSock && state.hotMode) {
+        state.pinkDye = Math.min(1, state.pinkDye + dt * 0.18);
+      } else if (!hasRedSock && !state.hotMode) {
+        state.pinkDye = Math.max(0, state.pinkDye - dt * 0.03);
+      }
+
+      // Lost Sock Portal Easter egg active!
+      if (state.portalTimer > 0) {
+        state.portalTimer -= dt;
+        for (const it of state.items) {
+          if (it.type === "sock") {
+            const dx = state.cx - it.x;
+            const dy = state.cy - it.y;
+            const d = Math.hypot(dx, dy) || 1;
+            // Swirl inward
+            it.vx += (dx / d) * 700 * dt - (dy / d) * 420 * dt;
+            it.vy += (dy / d) * 700 * dt + (dx / d) * 420 * dt;
+            if (d < 26) {
+              it._swallowed = true;
+              spawnRings(state.cx, state.cy, "#f472b6", 8, 52);
+              audio.playBubblePop();
+            }
+          }
+        }
+        const before = state.items.length;
+        state.items = state.items.filter(it => !it._swallowed);
+        if (state.items.length !== before) updateSockCounter();
+
+        if (state.portalTimer <= 0) {
+          state.goldenSocks++;
+          spawnItem("goldensock", state.cx, state.cy, (Math.random() - 0.5) * 260, -240);
+          spawnBubbleBurst(state.cx, state.cy, 24, true);
+          showToast("✨ PORTAL REWARD: GOLDEN LEGENDARY SOCK!", "gold");
+        }
+      }
+
+      const baffles = getBaffles();
+      const gravity = 690;
+      const items = state.items;
+
+      // Integrate items
+      for (const it of items) {
+        if (it === state.dragItem) {
+          it.x += (state.pointerX - it.x) * Math.min(1, dt * 24);
+          it.y += (state.pointerY - it.y) * Math.min(1, dt * 24);
+          it.vx = state.pointerVX;
+          it.vy = state.pointerVY;
+          it.angle += it.vAngle * dt;
+          continue;
+        }
+
+        // Gravity
+        it.vy += gravity * dt;
+
+        // Water buoyancy & splash detection
+        const surfY = waterSurfaceYAt(it.x);
+        const submerged = it.y + it.radius > surfY;
+        if (submerged && !it.inWater && it.vy > 110) {
+          audio.playSplash(Math.min(1, it.vy / 500));
+          spawnBubbleBurst(it.x, surfY, 5, false);
+          // Disturb wave node
+          const relX = (it.x - state.cx) / state.drumR;
+          const idx = Math.max(0, Math.min(n - 1, Math.round((relX + 1) * 0.5 * (n - 1))));
+          vels[idx] += Math.min(260, it.vy * 0.45);
+        }
+        it.inWater = submerged;
+
+        if (submerged) {
+          const depth = Math.min(1.5, (it.y + it.radius - surfY) / (it.radius * 2));
+          it.vy -= gravity * it.buoyancy * 0.65 * depth * dt;
+          // Water drag + swirl from spinning drum
+          const drag = Math.pow(0.28, dt);
+          it.vx *= drag;
+          it.vy *= drag;
+          const dx = it.x - state.cx;
+          const dy = it.y - state.cy;
+          it.vx += (-dy * state.drumOmega * 0.55) * dt;
+          it.vy += (dx * state.drumOmega * 0.55) * dt;
+        } else {
+          it.vx *= Math.pow(0.85, dt);
+        }
+
+        // Centrifugal push when spinning fast!
+        const dxC = it.x - state.cx;
+        const dyC = it.y - state.cy;
+        const distC = Math.hypot(dxC, dyC) || 1;
+        if (Math.abs(state.drumOmega) > 4.2) {
+          const cf = (state.drumOmega * state.drumOmega) * 4.2;
+          it.vx += (dxC / distC) * cf * dt;
+          it.vy += (dyC / distC) * cf * dt;
+        }
+
+        it.x += it.vx * dt;
+        it.y += it.vy * dt;
+        it.angle += it.vAngle * dt;
+        it.vAngle *= Math.pow(0.45, dt);
+        it.flex *= Math.pow(0.05, dt);
+        it.openAmt = Math.max(0, it.openAmt - dt * 2.2);
+
+        // Circular Drum Wall Collision
+        const rx = it.x - state.cx;
+        const ry = it.y - state.cy;
+        const dist = Math.hypot(rx, ry) || 1;
+        const limit = state.drumR - it.radius - 3;
+        if (dist > limit) {
+          const nx = rx / dist;
+          const ny = ry / dist;
+          it.x = state.cx + nx * limit;
+          it.y = state.cy + ny * limit;
+
+          // Wall tangential velocity from spinning drum
+          const wallVx = -ny * state.drumOmega * state.drumR;
+          const wallVy = nx * state.drumOmega * state.drumR;
+
+          const relVx = it.vx - wallVx;
+          const relVy = it.vy - wallVy;
+          const vn = relVx * nx + relVy * ny;
+
+          if (vn > 0) {
+            const j = -(1 + it.restitution * 0.85) * vn;
+            it.vx += j * nx;
+            it.vy += j * ny;
+
+            // Friction pulls object along spinning rim
+            const tx = -ny;
+            const ty = nx;
+            const vt = relVx * tx + relVy * ty;
+            it.vx -= vt * 0.18 * tx;
+            it.vy -= vt * 0.18 * ty;
+            it.vAngle += (vt / Math.max(10, it.radius)) * 0.35;
+
+            if (vn > 150) {
+              triggerItemImpactSound(it, Math.min(1, vn / 450), it.x + nx * it.radius, it.y + ny * it.radius);
+            }
+          }
+        }
+
+        // Baffle (Pinball Lifter) Collisions
+        for (const b of baffles) {
+          const abx = b.x2 - b.x1;
+          const aby = b.y2 - b.y1;
+          const abLen2 = abx * abx + aby * aby || 1;
+          const apx = it.x - b.x1;
+          const apy = it.y - b.y1;
+          const tProj = Math.max(0, Math.min(1, (apx * abx + apy * aby) / abLen2));
+          const cxB = b.x1 + abx * tProj;
+          const cyB = b.y1 + aby * tProj;
+
+          const dxB = it.x - cxB;
+          const dyB = it.y - cyB;
+          const dB = Math.hypot(dxB, dyB) || 0.001;
+          const minD = it.radius + b.radius;
+
+          if (dB < minD) {
+            const nx = dxB / dB;
+            const ny = dyB / dB;
+            it.x = cxB + nx * minD;
+            it.y = cyB + ny * minD;
+
+            // Baffle surface velocity
+            const bvx = -(cyB - state.cy) * state.drumOmega;
+            const bvy = (cxB - state.cx) * state.drumOmega;
+
+            const rvx = it.vx - bvx;
+            const rvy = it.vy - bvy;
+            const vn = rvx * nx + rvy * ny;
+
+            if (vn < 0) {
+              const bounce = it.type === "dryerball" ? 1.25 : 0.85;
+              const j = -(1 + bounce) * vn;
+              it.vx += j * nx;
+              it.vy += j * ny;
+              it.vAngle += (Math.random() - 0.5) * 6;
+              it.flex = Math.min(1, Math.abs(vn) / 260);
+
+              if (Math.abs(vn) > 65) {
+                triggerItemImpactSound(it, Math.min(1, Math.abs(vn) / 360), cxB, cyB);
+                if (it.type === "quarter" || it.type === "dryerball") {
+                  spawnRings(cxB, cyB, it.type === "quarter" ? "#fde047" : "#38bdf8", 6, 32);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Item-to-Item Pinball Collisions
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i];
+          const b = items[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 0.001;
+          const minD = a.radius + b.radius;
+
+          if (d < minD) {
+            const nx = dx / d;
+            const ny = dy / d;
+            const overlap = minD - d;
+            const totalMass = a.mass + b.mass;
+            if (a !== state.dragItem) {
+              a.x -= nx * overlap * (b.mass / totalMass);
+              a.y -= ny * overlap * (b.mass / totalMass);
+            }
+            if (b !== state.dragItem) {
+              b.x += nx * overlap * (a.mass / totalMass);
+              b.y += ny * overlap * (a.mass / totalMass);
+            }
+
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const vn = rvx * nx + rvy * ny;
+            if (vn < 0) {
+              let e = Math.min(1.18, (a.restitution + b.restitution) * 0.55);
+              // Pinball bumper boost if either is a dryer ball!
+              if (a.type === "dryerball" || b.type === "dryerball") {
+                e = Math.max(e, 1.12);
+              }
+              const imp = -(1 + e) * vn / (1 / a.mass + 1 / b.mass);
+              if (a !== state.dragItem) {
+                a.vx -= (imp / a.mass) * nx;
+                a.vy -= (imp / a.mass) * ny;
+              }
+              if (b !== state.dragItem) {
+                b.vx += (imp / b.mass) * nx;
+                b.vy += (imp / b.mass) * ny;
+              }
+
+              const hitSpeed = Math.abs(vn);
+              if (hitSpeed > 85) {
+                const mx = (a.x + b.x) * 0.5;
+                const my = (a.y + b.y) * 0.5;
+                a.flex = Math.min(1, hitSpeed / 300);
+                b.flex = Math.min(1, hitSpeed / 300);
+                if (a.type === "airpod") a.openAmt = 1;
+                if (b.type === "airpod") b.openAmt = 1;
+
+                const primary = a.type === "quarter" || a.type === "dryerball" ? a : b;
+                triggerItemImpactSound(primary, Math.min(1, hitSpeed / 380), mx, my);
+              }
+            }
+          }
+        }
+      }
+
+      // Ambient bubbles rising inside water
+      if (Math.random() < 0.25 + state.sudsLevel * 0.5 + Math.abs(state.drumOmega) * 0.08) {
+        const rx = (Math.random() - 0.5) * state.drumR * 1.5;
+        const bx = state.cx + rx;
+        const by = state.cy + state.drumR * (0.25 + Math.random() * 0.55);
+        if (Math.hypot(bx - state.cx, by - state.cy) < state.drumR * 0.9) {
+          state.bubbles.push({
+            x: bx,
+            y: by,
+            vx: (Math.random() - 0.5) * 28,
+            vy: -30 - Math.random() * 55,
+            r: 2 + Math.random() * (3.5 + state.sudsLevel * 4),
+            life: 1,
+            decay: 0.25 + Math.random() * 0.35,
+            hueShift: Math.random() * 60
+          });
+        }
+      }
+
+      for (let i = state.bubbles.length - 1; i >= 0; i--) {
+        const p = state.bubbles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy -= 18 * dt;
+        p.life -= p.decay * dt;
+        if (p.life <= 0 || Math.hypot(p.x - state.cx, p.y - state.cy) > state.drumR) {
+          state.bubbles.splice(i, 1);
+        }
+      }
+
+      for (let i = state.sparks.length - 1; i >= 0; i--) {
+        const s = state.sparks[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 260 * dt;
+        s.life -= 2.8 * dt;
+        if (s.life <= 0) state.sparks.splice(i, 1);
+      }
+
+      for (let i = state.rings.length - 1; i >= 0; i--) {
+        const r = state.rings[i];
+        r.r += (r.maxR - r.r) * Math.min(1, dt * 11);
+        r.life -= 2.6 * dt;
+        if (r.life <= 0) state.rings.splice(i, 1);
+      }
+    }
+
+    function triggerItemImpactSound(item, intensity, hx, hy) {
+      if (item.type === "quarter") {
+        audio.playQuarterClink(intensity);
+        spawnSparks(hx, hy, "#fde047", 6);
+        addScore(25);
+      } else if (item.type === "dryerball") {
+        audio.playDryerBallBoing(intensity);
+        spawnRings(item.x, item.y, "#38bdf8", item.radius, item.radius * 2.1);
+        addScore(30);
+      } else if (item.type === "airpod") {
+        item.openAmt = 1;
+        audio.playAirpodClack(intensity);
+        addScore(15);
+      } else {
+        audio.playSockThud(intensity);
+        addScore(10);
+      }
+    }
+
+    // =========================================================================
+    // 4. CANVAS RENDERING
+    // =========================================================================
+    function render() {
+      const { width, height, dpr, cx, cy, drumR } = state;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      // Outer Heavy Door Seal & Chrome Bezel
+      const bezelGrad = ctx.createRadialGradient(
+        cx - drumR * 0.35, cy - drumR * 0.35, drumR * 0.6,
+        cx, cy, drumR + 30
+      );
+      bezelGrad.addColorStop(0, "#f8fafc");
+      bezelGrad.addColorStop(0.55, "#94a3b8");
+      bezelGrad.addColorStop(0.85, "#475569");
+      bezelGrad.addColorStop(1, "#1e293b");
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, drumR + 24, 0, Math.PI * 2);
+      ctx.fillStyle = bezelGrad;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#334155";
+      ctx.stroke();
+
+      // Door hinge (left) & latch (right)
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(cx - drumR - 30, cy - 26, 14, 52);
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(cx + drumR + 14, cy - 18, 12, 36);
+
+      // Rubber gasket ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, drumR + 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#1e2530";
+      ctx.fill();
+
+      // Clip interior to circular drum porthole
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, drumR, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Drum interior stainless steel background + perforated holes
+      const innerGrad = ctx.createRadialGradient(cx, cy - drumR * 0.2, drumR * 0.1, cx, cy, drumR);
+      if (state.portalTimer > 0) {
+        innerGrad.addColorStop(0, "#3b0764");
+        innerGrad.addColorStop(0.6, "#1e1b4b");
+        innerGrad.addColorStop(1, "#090d16");
+      } else if (state.hotMode) {
+        innerGrad.addColorStop(0, "#3c2836");
+        innerGrad.addColorStop(1, "#141a24");
+      } else {
+        innerGrad.addColorStop(0, "#334155");
+        innerGrad.addColorStop(0.75, "#1e293b");
+        innerGrad.addColorStop(1, "#0f172a");
+      }
+      ctx.fillStyle = innerGrad;
+      ctx.fillRect(cx - drumR, cy - drumR, drumR * 2, drumR * 2);
+
+      // Rotating perforated drum dimples
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(state.drumAngle);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+      for (let ring = 0.28; ring <= 0.88; ring += 0.2) {
+        const count = Math.round(ring * 24);
+        const rr = drumR * ring;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // Lost Sock Portal Vortex Effect (Easter Egg)
+      if (state.portalTimer > 0) {
+        const tNow = performance.now() * 0.004;
+        for (let k = 5; k >= 1; k--) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, k * 24 + Math.sin(tNow + k) * 6, 0, Math.PI * 2);
+          ctx.strokeStyle = k % 2 === 0 ? "rgba(232, 121, 249, 0.65)" : "rgba(56, 189, 248, 0.7)";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+      }
+
+      // Draw Sloshing Back Water Layer
+      drawWaterLayer(0.45, 8);
+
+      // Draw Rotating Drum Baffles / Lifters
+      const baffles = getBaffles();
+      for (const b of baffles) {
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineWidth = b.radius * 2;
+        ctx.strokeStyle = "#64748b";
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+
+        ctx.lineWidth = b.radius * 1.1;
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw Physics Items
+      for (const it of state.items) {
+        drawItem(it);
+      }
+
+      // Grab tether line if dragging
+      if (state.dragItem) {
+        ctx.beginPath();
+        ctx.moveTo(state.dragItem.x, state.dragItem.y);
+        ctx.lineTo(state.pointerX, state.pointerY);
+        ctx.strokeStyle = "rgba(78, 242, 210, 0.65)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw Front Sloshing Water & Foam Layer
+      drawWaterLayer(0.36, 0);
+
+      // Draw Soap Bubbles
+      for (const p of state.bubbles) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        const alpha = Math.max(0, Math.min(0.75, p.life * 0.7));
+        const pink = state.pinkDye > 0.2 ? `rgba(255, 182, 213, ${alpha})` : `rgba(224, 247, 255, ${alpha})`;
+        ctx.fillStyle = pink;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.9})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Pinball Bumper Rings & Sparks
+      for (const r of state.rings) {
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.strokeStyle = r.color;
+        ctx.globalAlpha = Math.max(0, r.life);
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      for (const s of state.sparks) {
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = Math.max(0, s.life);
+        ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
+        ctx.globalAlpha = 1;
+      }
+
+      // Glass Porthole Curved Reflection Overlay
+      const gloss = ctx.createLinearGradient(cx - drumR, cy - drumR, cx + drumR * 0.5, cy + drumR * 0.5);
+      gloss.addColorStop(0, "rgba(255, 255, 255, 0.26)");
+      gloss.addColorStop(0.28, "rgba(255, 255, 255, 0.06)");
+      gloss.addColorStop(0.6, "rgba(255, 255, 255, 0)");
+      gloss.addColorStop(1, "rgba(180, 225, 255, 0.12)");
+      ctx.fillStyle = gloss;
+      ctx.fillRect(cx - drumR, cy - drumR, drumR * 2, drumR * 2);
+
+      // Crescent specular shine
+      ctx.beginPath();
+      ctx.ellipse(cx - drumR * 0.36, cy - drumR * 0.42, drumR * 0.36, drumR * 0.13, -0.55, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.fill();
+
+      ctx.restore(); // end circular clip
+      ctx.restore(); // end dpr scale
+    }
+
+    function drawWaterLayer(alpha, yOffset) {
+      const { cx, cy, drumR, pinkDye, hotMode, sudsLevel } = state;
+      const startX = cx - drumR;
+      const endX = cx + drumR;
+      const steps = 28;
+
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const x = startX + (i / steps) * (drumR * 2);
+        const y = waterSurfaceYAt(x) + yOffset;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.lineTo(endX, cy + drumR + 20);
+      ctx.lineTo(startX, cy + drumR + 20);
+      ctx.closePath();
+
+      // Interpolate water color between cyan soap and rogue-red-sock pink!
+      const rCol = Math.round(14 + pinkDye * 226);
+      const gCol = Math.round(165 - pinkDye * 90 + (hotMode ? 12 : 0));
+      const bCol = Math.round(233 - pinkDye * 75);
+      ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha})`;
+      ctx.fill();
+
+      // Creamy foam crest along water surface
+      if (yOffset === 0) {
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const x = startX + (i / steps) * (drumR * 2);
+          const y = waterSurfaceYAt(x);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = pinkDye > 0.35
+          ? `rgba(255, 215, 232, ${0.45 + sudsLevel * 0.45})`
+          : `rgba(235, 250, 255, ${0.45 + sudsLevel * 0.45})`;
+        ctx.lineWidth = 5 + sudsLevel * 8;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+    }
+
+    function drawItem(it) {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(it.angle);
+      const r = it.radius;
+
+      if (it.type === "sock" || it.type === "redsock" || it.type === "goldensock") {
+        // Floppy squishable sock shape
+        const sx = 1 + it.flex * 0.16;
+        const sy = 1 - it.flex * 0.12;
+        ctx.scale(sx, sy);
+        const st = it.style;
+
+        ctx.fillStyle = st.base;
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        // L-shaped rounded sock silhouette
+        ctx.moveTo(-r * 0.38, -r * 0.85);
+        ctx.lineTo(r * 0.25, -r * 0.85);
+        ctx.lineTo(r * 0.25, r * 0.1);
+        ctx.quadraticCurveTo(r * 0.25, r * 0.32, r * 0.72, r * 0.32);
+        ctx.arc(r * 0.72, r * 0.58, r * 0.26, -Math.PI / 2, Math.PI / 2);
+        ctx.lineTo(-r * 0.12, r * 0.84);
+        ctx.quadraticCurveTo(-r * 0.42, r * 0.84, -r * 0.38, r * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Sock cuff stripes
+        ctx.fillStyle = st.stripe;
+        ctx.fillRect(-r * 0.35, -r * 0.74, r * 0.57, r * 0.18);
+        ctx.fillRect(-r * 0.35, -r * 0.46, r * 0.57, r * 0.12);
+
+        if (it.type === "goldensock") {
+          ctx.fillStyle = "rgba(255,255,255,0.6)";
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (it.type === "quarter") {
+        // Gleaming metallic quarter
+        const g = ctx.createLinearGradient(-r, -r, r, r);
+        g.addColorStop(0, "#f8fafc");
+        g.addColorStop(0.5, "#cbd5e1");
+        g.addColorStop(1, "#64748b");
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#475569";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,255,255,0.65)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#334155";
+        ctx.font = `bold ${Math.round(r * 0.85)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("25¢", 0, 1);
+      } else if (it.type === "dryerball") {
+        // Spiky pinball bumper dryer ball
+        const spikes = 10;
+        ctx.fillStyle = it.color || "#f8fafc";
+        ctx.strokeStyle = "#0284c7";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const rad = i % 2 === 0 ? r * 1.08 : r * 0.78;
+          const a = (i / (spikes * 2)) * Math.PI * 2;
+          const px = Math.cos(a) * rad;
+          const py = Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fill();
+      } else if (it.type === "airpod") {
+        // White glossy AirPod charging case
+        const w = r * 1.45;
+        const h = r * 1.75;
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        // Lid seam opens slightly on impact
+        const gap = it.openAmt * 3.5;
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(-w / 2 + 1, -h * 0.16 - gap * 0.5, w - 2, 1.5 + gap);
+
+        // Green LED dot
+        ctx.beginPath();
+        ctx.arc(0, h * 0.12, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#22c55e";
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. POINTER INTERACTION (GRAB, FLICK, OR TAP TO TOSS)
+    // =========================================================================
+    function canvasCoords(evt) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: evt.clientX - rect.left,
+        y: evt.clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      audio.unlock();
+      const { x, y } = canvasCoords(e);
+      state.pointerDown = true;
+      state.pointerX = x;
+      state.pointerY = y;
+      state.pointerDownX = x;
+      state.pointerDownY = y;
+      state.pointerVX = 0;
+      state.pointerVY = 0;
+      state.lastPointerTime = performance.now();
+
+      // Check if grabbing an item inside drum
+      let hit = null;
+      let bestDist = Infinity;
+      for (const it of state.items) {
+        const d = Math.hypot(it.x - x, it.y - y);
+        if (d <= it.radius + 14 && d < bestDist) {
+          bestDist = d;
+          hit = it;
+        }
+      }
+
+      if (hit) {
+        state.dragItem = hit;
+        canvas.classList.add("grabbing");
+        canvas.setPointerCapture(e.pointerId);
+      } else {
+        // Check if inside porthole drum
+        const dCenter = Math.hypot(x - state.cx, y - state.cy);
+        if (dCenter <= state.drumR) {
+          canvas.setPointerCapture(e.pointerId);
+        }
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!state.pointerDown) return;
+      const { x, y } = canvasCoords(e);
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - state.lastPointerTime) / 1000);
+      state.pointerVX = Math.max(-1400, Math.min(1400, (x - state.pointerX) / dt));
+      state.pointerVY = Math.max(-1400, Math.min(1400, (y - state.pointerY) / dt));
+      state.pointerX = x;
+      state.pointerY = y;
+      state.lastPointerTime = now;
+    });
+
+    function releasePointer(e) {
+      if (!state.pointerDown) return;
+      state.pointerDown = false;
+      canvas.classList.remove("grabbing");
+
+      if (state.dragItem) {
+        state.dragItem.vx = state.pointerVX * 0.72;
+        state.dragItem.vy = state.pointerVY * 0.72;
+        state.dragItem = null;
+      } else {
+        const dCenter = Math.hypot(state.pointerDownX - state.cx, state.pointerDownY - state.cy);
+        if (dCenter <= state.drumR) {
+          const vx = (state.pointerX - state.pointerDownX) * 4.2;
+          const vy = (state.pointerY - state.pointerDownY) * 4.2;
+          spawnItem(state.selectedSpawn, state.pointerDownX, state.pointerDownY, vx, vy);
+        }
+      }
+      if (e && e.pointerId !== undefined && canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    }
+
+    canvas.addEventListener("pointerup", releasePointer);
+    canvas.addEventListener("pointercancel", releasePointer);
+
+    // =========================================================================
+    // 6. UI CONTROLS & EASTER EGGS
+    // =========================================================================
+    document.querySelectorAll("[data-cycle]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        audio.unlock();
+        audio.playSwitchClick();
+        document.querySelectorAll("[data-cycle]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.cycle = btn.dataset.cycle;
+        showToast(`Cycle: ${CYCLES[state.cycle].label}`);
+      });
+    });
+
+    const revBtn = document.getElementById("revBtn");
+    revBtn.addEventListener("click", () => {
+      audio.unlock();
+      audio.playSwitchClick();
+      state.reverse = !state.reverse;
+      revBtn.classList.toggle("active", state.reverse);
+      showToast(state.reverse ? "🔄 Reverse Spin Engaged" : "Forward Spin Engaged");
+    });
+
+    const hotBtn = document.getElementById("hotBtn");
+    hotBtn.addEventListener("click", () => {
+      audio.unlock();
+      audio.playSwitchClick();
+      state.hotMode = !state.hotMode;
+      hotBtn.classList.toggle("active", state.hotMode);
+      if (state.hotMode && state.items.some(it => it.type === "redsock")) {
+        showToast("🌡️ HOT WATER + RED SOCK = PINK LAUNDRY DISASTER!", "warn");
+      } else {
+        showToast(state.hotMode ? "🔥 Hot Water Mode ON" : "❄️ Cold Wash Mode");
+      }
+    });
+
+    document.getElementById("bumpBtn").addEventListener("click", () => bumpMachine());
+
+    const muteBtn = document.getElementById("muteBtn");
+    muteBtn.addEventListener("click", () => {
+      audio.unlock();
+      audio.setMuted(!audio.muted);
+      muteBtn.textContent = audio.muted ? "SFX: OFF" : "SFX: ON";
+      muteBtn.classList.toggle("muted", audio.muted);
+      if (!audio.muted) audio.playSwitchClick();
+    });
+
+    // Easter Egg: Coin Slot drops a shiny quarter from the top chute
+    document.getElementById("coinSlotBtn").addEventListener("click", () => {
+      audio.unlock();
+      spawnItem("quarter", state.cx + (Math.random() - 0.5) * 30, state.cy - state.drumR * 0.78, (Math.random() - 0.5) * 90, 260);
+      audio.playQuarterClink(1.0);
+      showToast("🪙 25¢ Inserted — Extra Spin Clunk!");
+    });
+
+    // Easter Egg: Detergent Drawer dumps a Soap Pod
+    document.getElementById("drawerBtn").addEventListener("click", () => {
+      audio.unlock();
+      spawnItem("pod", state.cx - state.drumR * 0.3, state.cy - state.drumR * 0.55);
+    });
+
+    // Toss Tray Buttons (selects active toss item AND immediately tosses 1 in!)
+    document.querySelectorAll("[data-spawn]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        audio.unlock();
+        audio.playSwitchClick();
+        document.querySelectorAll("[data-spawn]").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        state.selectedSpawn = btn.dataset.spawn;
+        spawnItem(state.selectedSpawn);
+      });
+    });
+
+    document.getElementById("drainBtn").addEventListener("click", () => {
+      audio.unlock();
+      audio.playSplash(1.0);
+      seedInitialLaundry();
+      showToast("🚿 Drum Drained & Fresh Load Loaded!");
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        bumpMachine();
+      }
+    });
+
+    // =========================================================================
+    // 7. MAIN LOOP
+    // =========================================================================
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    seedInitialLaundry();
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      stepPhysics(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+
+<script>window.__BORED_AI_SLUG__="pinball-laundromat-spin";</script>
+<script src="report-widget.js"></script>
+</body>
+</html>
